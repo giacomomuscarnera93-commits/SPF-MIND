@@ -377,6 +377,7 @@ main{max-width:1480px;margin:0 auto;padding:24px 40px}
     <span class="import-bar-label">📂 ECD protocols — expiry tracked automatically. Add manually, or import the Anibio protocols export.</span>
     <span class="import-bar-status" id="proto-import-status"></span>
     <label class="import-xl-btn">⬆ Import CSV<input type="file" accept=".csv,.xlsx,.xls" style="display:none" onchange="importProtocolsCSV(event)"></label>
+    <button onclick="exportProtocolsCSV()" style="font-size:12px;padding:5px 14px;border-radius:6px;border:1px solid #e5e2db;background:#fff;color:#2d2318;cursor:pointer;font-weight:600;white-space:nowrap">⬆ Export list</button>
     <button onclick="openAddProtocol()" style="font-size:12px;padding:5px 14px;border-radius:6px;border:none;background:#2d2318;color:#fff;cursor:pointer;font-weight:600;white-space:nowrap">+ Add protocol</button>
   </div>
 
@@ -2928,6 +2929,23 @@ function importProtocolsCSV(event){
   event.target.value='';
 }
 
+function exportProtocolsCSV(){
+  var order = {expired:0, soon:1, ok:2, unknown:3};
+  var label = {expired:'Expired', soon:'Expiring within 6 months', ok:'Active', unknown:'Unknown'};
+  var list = protocolsData.slice().sort(function(x,y){
+    var sx=order[protoStatus(x.expiry)], sy=order[protoStatus(y.expiry)];
+    if(sx!==sy) return sx-sy;
+    return (parseProtoDate(x.expiry)||new Date(9999,0,1)) - (parseProtoDate(y.expiry)||new Date(9999,0,1));
+  });
+  var rows = [['ECD #','Description','People','Start date','Expiry date','Status','Days to expiry','Comments']];
+  list.forEach(function(p){
+    var st = protoStatus(p.expiry), d = daysUntil(p.expiry);
+    rows.push([p.ecd, p.desc||'', (p.people||[]).join(', '), p.start||'', p.expiry||'', label[st], d===null?'':d, p.comments||'']);
+  });
+  var today = new Date(), pad = function(n){ return (n<10?'0':'')+n; };
+  downloadCSVRows(rows, 'protocols_'+today.getFullYear()+'-'+pad(today.getMonth()+1)+'-'+pad(today.getDate())+'.csv');
+}
+
 function openAddProtocol(){
   const wrap = document.createElement('div');
   wrap.id = 'proto-modal-wrap';
@@ -3638,12 +3656,12 @@ if(_sb){
 
     <div class="info-sec">
       <div class="info-sec-name">📋 Protocols ECD</div>
-      <div style="font-size:11px;color:var(--text2);line-height:1.5">Add manually, or import Anibio's protocols export — handles its multi-row format automatically (one row per protocol, followed by its associated people). Matched by <strong>Protocol title</strong>, not Anibio's internal Code.</div>
+      <div style="font-size:11px;color:var(--text2);line-height:1.5">Add manually, or import Anibio's protocols export — handles its multi-row format automatically (one row per protocol, followed by its associated people). Matched by <strong>Protocol title</strong>, not Anibio's internal Code. <strong>⬆ Export list</strong> downloads all protocols (ECD #, description, people, dates, status, days to expiry, comments) as a CSV.</div>
     </div>
 
     <div class="info-sec">
       <div class="info-sec-name">⬆ Export data</div>
-      <div style="font-size:11px;color:var(--text2);line-height:1.5">Breeding cages, Stock cages and Coupling each have their own export button — CSV files ready to paste or upload into a Claude Project for deeper analysis or a report.</div>
+      <div style="font-size:11px;color:var(--text2);line-height:1.5">Breeding cages, Stock cages, Coupling and Protocols each have their own export button — CSV files ready to paste or upload into a Claude Project for deeper analysis or a report.</div>
     </div>
 
   </div>
